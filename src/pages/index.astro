@@ -3,7 +3,7 @@ import { Icon } from 'astro-icon/components';
 import { I18N, METADATA, SITE } from 'astrowind:config';
 
 import StructuredData from '~/components/common/StructuredData.astro';
-import { passwordGenerator } from '~/data/tools';
+import { tools } from '~/data/tools';
 import Layout from '~/layouts/PageLayout.astro';
 import { getCanonical, getHomePermalink, getPermalink } from '~/utils/permalinks';
 
@@ -32,31 +32,33 @@ const structuredData = {
           {SITE.name}
         </h1>
         <p class="mt-5 max-w-md text-base leading-relaxed text-emerald-50/85 sm:text-lg">
-          在浏览器里处理日常小任务。用密码生成器自定义字符和长度，一次生成十条密码。
+          在浏览器里生成密码、格式化和压缩 JSON。
         </p>
       </div>
     </section>
 
     <section aria-labelledby="tool-directory" class="mt-11 md:mt-14">
       <h2 id="tool-directory" class="text-2xl font-semibold text-heading">工具目录</h2>
-      <ul class="mt-5">
-        <li>
-          <a
-            href={getPermalink(passwordGenerator.path)}
-            class="group grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-2xl border border-(--tool-border) bg-(--tool-surface) p-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-safe:transition-[transform,box-shadow] hover:shadow-sm motion-safe:hover:-translate-y-0.5 sm:gap-5 sm:p-6"
-          >
-            <span class="grid size-11 place-items-center rounded-xl bg-(--tool-inset) text-accent sm:size-13">
-              <Icon name="tabler:key" class="size-6" aria-hidden="true" />
-            </span>
-            <span>
-              <span class="block text-lg font-semibold text-heading">{passwordGenerator.name}</span>
-              <span class="mt-1 block text-sm leading-relaxed text-muted"
-                >设置长度、必含字符和排除字符，批量生成密码。</span
+      <ul class="mt-5 grid gap-3">
+        {
+          tools.map(({ name, path, summary, icon }) => (
+            <li>
+              <a
+                href={getPermalink(path)}
+                class="grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-2xl border border-(--tool-border) bg-(--tool-surface) p-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-safe:transition-[transform,box-shadow] hover:shadow-sm motion-safe:hover:-translate-y-0.5 sm:gap-5 sm:p-6"
               >
-            </span>
-            <Icon name="tabler:arrow-right" class="size-5 text-accent" aria-hidden="true" />
-          </a>
-        </li>
+                <span class="grid size-11 place-items-center rounded-xl bg-(--tool-inset) text-accent sm:size-13">
+                  <Icon name={icon} class="size-6" aria-hidden="true" />
+                </span>
+                <span>
+                  <span class="block text-lg font-semibold text-heading">{name}</span>
+                  <span class="mt-1 block text-sm leading-relaxed text-muted">{summary}</span>
+                </span>
+                <Icon name="tabler:arrow-right" class="size-5 text-accent" aria-hidden="true" />
+              </a>
+            </li>
+          ))
+        }
       </ul>
     </section>
   </div>

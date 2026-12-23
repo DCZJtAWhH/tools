@@ -11,7 +11,7 @@ metadata:
   title:
     default: 在线工具箱
     template: '%s · 在线工具箱'
-  description: 在浏览器里使用在线小工具。用密码生成器按指定长度和字符规则一次生成十条随机密码。
+  description: 在浏览器内批量生成密码，格式化、压缩和校验 JSON。
   robots:
     index: true
     follow: true
