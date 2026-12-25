@@ -2,7 +2,7 @@
 import { Icon } from 'astro-icon/components';
 ---
 
-<json-formatter class="grid gap-5 lg:grid-cols-2 lg:gap-6">
+<json-formatter class="grid gap-5 lg:grid-cols-2 lg:gap-3">
   <div class="panel">
     <fieldset data-controls disabled class="flex min-w-0 flex-1 flex-col">
       <legend class="sr-only">JSON 输入和操作</legend>
@@ -24,7 +24,7 @@ import { Icon } from 'astro-icon/components';
         wrap="off"
         dir="ltr"
         class="editor"></textarea>
-      <div class="mt-4 flex flex-wrap items-center gap-2">
+      <div class="mt-4 flex flex-wrap items-center gap-2 lg:mt-2.5">
         <button type="button" data-format class="tool-button button-primary">格式化</button>
         <button type="button" data-compress class="tool-button">压缩</button>
         <label class="ml-auto flex items-center gap-2 text-sm text-muted">
@@ -54,7 +54,7 @@ import { Icon } from 'astro-icon/components';
       wrap="off"
       dir="ltr"
       class="editor"></textarea>
-    <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 lg:mt-2.5">
       <button type="button" data-copy disabled class="tool-button">
         <Icon name="tabler:copy" class="size-4" aria-hidden="true" />
         复制结果
@@ -152,6 +152,32 @@ import { Icon } from 'astro-icon/components';
   :is(.editor, .indent, .tool-button):focus-visible {
     outline: 2px solid var(--aw-color-accent);
     outline-offset: 2px;
+  }
+
+  @media (width >= 64rem) {
+    .panel {
+      padding: 0.75rem;
+    }
+
+    .editor-heading {
+      margin-bottom: 0.5rem;
+    }
+  }
+
+  @media (width >= 64rem) and (height >= 36rem) {
+    json-formatter {
+      min-height: 0;
+      flex: 1;
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    :is(.panel, fieldset, .editor) {
+      min-height: 0;
+    }
+
+    .editor {
+      resize: none;
+    }
   }
 </style>
 
