@@ -2,8 +2,17 @@
 import { Icon } from 'astro-icon/components';
 ---
 
-<json-formatter class="grid gap-5 lg:grid-cols-2 lg:gap-3">
-  <div class="panel">
+<json-formatter data-pane="input" class="grid gap-5 lg:grid-cols-2 lg:gap-3">
+  <div data-pane-controls class="flex gap-2 lg:hidden" role="group" aria-label="切换输入与结果" hidden>
+    <button type="button" data-show="input" aria-controls="json-input-panel" aria-pressed="true" class="tool-button">
+      输入 JSON
+    </button>
+    <button type="button" data-show="output" aria-controls="json-output-panel" aria-pressed="false" class="tool-button">
+      处理结果
+    </button>
+  </div>
+
+  <div id="json-input-panel" data-panel="input" class="panel">
     <fieldset data-controls disabled class="flex min-w-0 flex-1 flex-col">
       <legend class="sr-only">JSON 输入和操作</legend>
       <div class="editor-heading">
@@ -40,20 +49,30 @@ import { Icon } from 'astro-icon/components';
     <noscript><p class="mt-3 text-sm text-muted">启用 JavaScript 后即可处理 JSON。</p></noscript>
   </div>
 
-  <div class="panel">
+  <div id="json-output-panel" data-panel="output" class="panel">
     <div class="editor-heading">
-      <label for="json-output" class="text-lg font-semibold text-heading">处理结果</label>
+      <h2 id="json-output-heading" class="text-lg font-semibold text-heading">处理结果</h2>
+    </div>
+    <div
+      id="json-output"
+      class="editor result"
+      role="region"
+      aria-labelledby="json-output-heading"
+      dir="ltr"
+      tabindex="0"
+    >
+      <p class="px-4 py-3 font-sans text-muted" data-empty>结果会显示在这里</p>
+      <div data-lines></div>
     </div>
     <textarea
-      id="json-output"
-      placeholder="结果会显示在这里"
-      rows="12"
+      data-copy-fallback
+      class="editor copy-fallback mt-2"
+      aria-label="完整 JSON 结果"
+      rows="4"
       readonly
-      spellcheck="false"
-      autocomplete="off"
       wrap="off"
       dir="ltr"
-      class="editor"></textarea>
+      hidden></textarea>
     <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 lg:mt-2.5">
       <button type="button" data-copy disabled class="tool-button">
         <Icon name="tabler:copy" class="size-4" aria-hidden="true" />
@@ -105,6 +124,78 @@ import { Icon } from 'astro-icon/components';
     line-height: 1.55;
   }
 
+  .result {
+    --number-width: 1ch;
+    --gutter-width: calc(var(--number-width) + 2.75rem);
+    overflow: auto;
+    padding: 0;
+    resize: none;
+  }
+
+  [data-lines]:not(:empty) {
+    padding-block: 0.5rem;
+    background: linear-gradient(to right, var(--tool-surface) var(--gutter-width), transparent var(--gutter-width));
+  }
+
+  .result :global(.json-result-row) {
+    display: grid;
+    grid-template-columns: calc(var(--number-width) + 1rem) 1.75rem minmax(0, 1fr);
+    align-items: start;
+    padding-inline-end: 0.75rem;
+  }
+
+  .result :global(.json-result-number) {
+    padding-inline-start: 0.5rem;
+    color: var(--aw-color-text-muted);
+    text-align: end;
+    user-select: none;
+  }
+
+  .result :global(.json-result-text) {
+    grid-column: 3;
+    padding-inline-start: 0.5rem;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .result[data-compressed] :global(.json-result-text) {
+    white-space: pre;
+  }
+
+  .result :global(.json-fold-toggle) {
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    height: 1.625rem;
+    place-items: center;
+    border-radius: 0.25rem;
+    color: var(--aw-color-accent);
+    cursor: pointer;
+  }
+
+  .result :global(.json-fold-toggle::before) {
+    width: 0.42rem;
+    height: 0.42rem;
+    rotate: 45deg;
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    content: '';
+  }
+
+  .result :global(.json-fold-toggle[aria-expanded='false']::before) {
+    rotate: -45deg;
+  }
+
+  .result :global(.json-fold-toggle:hover) {
+    background: var(--tool-inset);
+  }
+
+  .copy-fallback {
+    min-height: 0;
+    flex: none;
+  }
+
   .editor::placeholder {
     color: var(--aw-color-text-muted);
   }
@@ -132,6 +223,11 @@ import { Icon } from 'astro-icon/components';
     background: var(--tool-inset);
   }
 
+  .tool-button[aria-pressed='true'] {
+    border-color: var(--aw-color-accent);
+    background: var(--tool-inset);
+  }
+
   .tool-button:disabled {
     opacity: 0.55;
     cursor: default;
@@ -149,9 +245,17 @@ import { Icon } from 'astro-icon/components';
     background: var(--aw-color-secondary);
   }
 
-  :is(.editor, .indent, .tool-button):focus-visible {
+  :is(.editor, .indent, .tool-button):focus-visible,
+  .result :global(.json-fold-toggle:focus-visible) {
     outline: 2px solid var(--aw-color-accent);
     outline-offset: 2px;
+  }
+
+  @media (width < 64rem) {
+    [data-pane='input'] [data-panel='output'],
+    [data-pane='output'] [data-panel='input'] {
+      display: none;
+    }
   }
 
   @media (width >= 64rem) {
@@ -189,13 +293,74 @@ import { Icon } from 'astro-icon/components';
 "密码生成器"],
 "available":true}`;
 
+  function renderLines(container: HTMLElement, text: string, compressed: boolean) {
+    const fragment = document.createDocumentFragment();
+    const lines = text ? text.split('\n') : [];
+    const openFolds: { body: HTMLElement; button: HTMLButtonElement; code: HTMLElement; opening: string }[] = [];
+
+    for (const [index, line] of lines.entries()) {
+      const row = document.createElement('div');
+      row.className = 'json-result-row';
+
+      const number = document.createElement('span');
+      number.className = 'json-result-number';
+      number.setAttribute('aria-hidden', 'true');
+      number.textContent = String(index + 1);
+
+      const code = document.createElement('code');
+      code.className = 'json-result-text';
+      code.textContent = line;
+
+      row.append(number, code);
+      const parent = openFolds.at(-1)?.body ?? fragment;
+      parent.append(row);
+      if (compressed) continue;
+
+      // The formatter puts each non-empty container's closing bracket on its own line.
+      const closing = line.trimStart();
+      if (closing.startsWith('}') || closing.startsWith(']')) {
+        const fold = openFolds.pop();
+        if (!fold) continue;
+
+        const folded = `${fold.opening}…${closing}`;
+        fold.button.addEventListener('click', () => {
+          fold.body.hidden = !fold.body.hidden;
+          fold.button.setAttribute('aria-expanded', String(!fold.body.hidden));
+          fold.code.textContent = fold.body.hidden ? folded : fold.opening;
+        });
+      } else if (line.endsWith('{') || line.endsWith('[')) {
+        const body = document.createElement('div');
+        body.id = `json-fold-${index + 1}`;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'json-fold-toggle';
+        button.setAttribute('aria-label', `第 ${index + 1} 行的${line.endsWith('{') ? '对象' : '数组'}`);
+        button.setAttribute('aria-controls', body.id);
+        button.setAttribute('aria-expanded', 'true');
+
+        row.insertBefore(button, code);
+        parent.append(body);
+        openFolds.push({ body, button, code, opening: line });
+      }
+    }
+
+    container.style.setProperty('--number-width', `${String(lines.length).length}ch`);
+    container.replaceChildren(fragment);
+  }
+
   class JsonFormatterElement extends HTMLElement {
     private events?: AbortController;
 
     connectedCallback() {
       const controls = this.querySelector<HTMLFieldSetElement>('[data-controls]');
       const input = this.querySelector<HTMLTextAreaElement>('#json-input');
-      const output = this.querySelector<HTMLTextAreaElement>('#json-output');
+      const output = this.querySelector<HTMLElement>('#json-output');
+      const lines = this.querySelector<HTMLElement>('[data-lines]');
+      const empty = this.querySelector<HTMLElement>('[data-empty]');
+      const fallback = this.querySelector<HTMLTextAreaElement>('[data-copy-fallback]');
+      const paneControls = this.querySelector<HTMLElement>('[data-pane-controls]');
+      const paneButtons = this.querySelectorAll<HTMLButtonElement>('[data-show]');
       const indent = this.querySelector<HTMLSelectElement>('[data-indent]');
       const format = this.querySelector('[data-format]');
       const compress = this.querySelector('[data-compress]');
@@ -209,6 +374,10 @@ import { Icon } from 'astro-icon/components';
         !controls ||
         !input ||
         !output ||
+        !lines ||
+        !empty ||
+        !fallback ||
+        !paneControls ||
         !indent ||
         !format ||
         !compress ||
@@ -223,6 +392,14 @@ import { Icon } from 'astro-icon/components';
 
       this.events = new AbortController();
       const { signal } = this.events;
+      let resultText = '';
+
+      const showPane = (pane: 'input' | 'output') => {
+        this.dataset.pane = pane;
+        for (const button of paneButtons) {
+          button.setAttribute('aria-pressed', String(button.dataset.show === pane));
+        }
+      };
 
       const showError = (message: string) => {
         error.textContent = message;
@@ -230,9 +407,15 @@ import { Icon } from 'astro-icon/components';
         else input.removeAttribute('aria-invalid');
       };
 
-      const updateResult = (value: string, message = '') => {
-        output.value = value;
-        copy.disabled = value === '';
+      const updateResult = (value: string, message = '', compact = false) => {
+        resultText = value;
+        copy.disabled = !value;
+        empty.hidden = Boolean(value);
+        fallback.hidden = true;
+        fallback.value = '';
+        output.toggleAttribute('data-compressed', compact);
+        renderLines(lines, value, compact);
+        output.scrollTo(0, 0);
         status.textContent = message;
       };
 
@@ -253,7 +436,11 @@ import { Icon } from 'astro-icon/components';
             return;
           }
           showError('');
-          updateResult(result.output, compact ? '已压缩。' : '已格式化。');
+          updateResult(result.output, compact ? '已压缩。' : '已格式化。', compact);
+          showPane('output');
+          if (!paneControls.hidden && paneControls.getClientRects().length) {
+            output.focus({ preventScroll: true });
+          }
         } catch (failure) {
           if (!(failure instanceof RangeError)) throw failure;
           showError('JSON 太大，无法在当前页面生成结果。');
@@ -268,6 +455,12 @@ import { Icon } from 'astro-icon/components';
         input.scrollLeft = 0;
       };
 
+      for (const button of paneButtons) {
+        button.addEventListener('click', () => showPane(button.dataset.show === 'output' ? 'output' : 'input'), {
+          signal,
+        });
+      }
+
       input.addEventListener('input', onInput, { signal });
       format.addEventListener('click', () => transform(false), { signal });
       compress.addEventListener('click', () => transform(true), { signal });
@@ -276,14 +469,20 @@ import { Icon } from 'astro-icon/components';
       copy.addEventListener(
         'click',
         async () => {
-          const text = output.value;
+          const text = resultText;
+          if (!text) return;
           try {
             await navigator.clipboard.writeText(text);
-            if (!signal.aborted && output.value === text) status.textContent = '已复制结果。';
+            if (signal.aborted || resultText !== text) return;
+            fallback.hidden = true;
+            fallback.value = '';
+            status.textContent = '已复制结果。';
           } catch {
-            if (signal.aborted || output.value !== text) return;
-            output.focus();
-            output.select();
+            if (signal.aborted || resultText !== text) return;
+            fallback.value = text;
+            fallback.hidden = false;
+            fallback.focus();
+            fallback.select();
             status.textContent = '结果已选中，请手动复制。';
           }
         },
@@ -291,6 +490,7 @@ import { Icon } from 'astro-icon/components';
       );
 
       onInput();
+      paneControls.hidden = false;
       controls.disabled = false;
     }
 
