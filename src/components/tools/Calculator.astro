@@ -1,0 +1,341 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const keys = [
+  ['AC', '(', ')', 'Backspace'],
+  ['±', '%', '÷', '×'],
+  ['7', '8', '9', '-'],
+  ['4', '5', '6', '+'],
+  ['1', '2', '3', '='],
+  ['0', '.'],
+].flat();
+const labels: Record<string, string> = {
+  AC: '清除算式 (Esc)',
+  Backspace: '退格',
+  '±': '切换正负',
+  '%': '百分比',
+  '=': '计算 (Enter)',
+};
+---
+
+<tool-calculator
+  class="workspace grid rounded-3xl border border-(--tool-border) bg-(--tool-surface) md:grid-cols-[1.18fr_1fr]"
+>
+  <fieldset disabled tabindex="-1" class="min-w-0 scroll-mt-20 p-3 sm:p-6">
+    <legend class="sr-only">计算器</legend>
+    <div class="screen relative isolate overflow-hidden rounded-2xl px-4 py-3 sm:px-5 sm:py-4">
+      <div class="flex items-center gap-3">
+        <label class="shrink-0 text-sm font-medium text-muted" for="expression">算式</label>
+        <input
+          id="expression"
+          class="number h-11 min-w-0 flex-1 text-right text-xl text-muted placeholder:text-base placeholder:text-muted"
+          type="text"
+          placeholder="输入或粘贴算式"
+          autocomplete="off"
+          spellcheck="false"
+          inputmode="none"
+          dir="ltr"
+          aria-describedby="feedback"
+        />
+      </div>
+      <div class="flex min-h-14 items-center gap-2 sm:min-h-16">
+        <button type="button" data-copy disabled aria-label="复制结果" title="复制结果" class="icon-button -ml-2">
+          <Icon name="tabler:copy" class="size-5" aria-hidden="true" />
+        </button>
+        <p id="feedback" role="status" class="ml-auto text-sm font-medium text-red-700 empty:hidden dark:text-red-300">
+        </p>
+        <output
+          for="expression"
+          aria-label="计算结果"
+          class="number min-w-0 flex-1 text-right leading-none font-semibold tracking-tight text-heading wrap-anywhere empty:hidden"
+          >0</output
+        >
+      </div>
+    </div>
+    <p
+      data-status
+      role="status"
+      class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-primary px-4 py-3 text-sm text-nowrap text-white shadow-md empty:hidden"
+    >
+    </p>
+    <div class="mt-4 grid grid-cols-4 gap-2.5 sm:mt-5 sm:gap-3" data-keypad>
+      {
+        keys.map((key) => (
+          <button
+            type="button"
+            data-key={key}
+            aria-label={labels[key]}
+            title={labels[key]}
+            class:list={[
+              'key number',
+              {
+                operator: ['÷', '×', '-', '+'].includes(key),
+                secondary: ['(', ')', 'Backspace', '±', '%'].includes(key),
+                'col-span-2': key === '0',
+                'row-span-2': key === '=',
+              },
+            ]}
+          >
+            {key === 'Backspace' ? (
+              <Icon name="tabler:backspace" class="size-6" aria-hidden="true" />
+            ) : key === '-' ? (
+              '−'
+            ) : (
+              key
+            )}
+          </button>
+        ))
+      }
+    </div>
+    <noscript>启用 JavaScript 后即可计算。</noscript>
+  </fieldset>
+
+  <section
+    class="history flex min-w-0 flex-col border-t border-(--tool-border) px-4 py-2 sm:px-6 md:border-t-0 md:border-l md:py-5"
+    aria-labelledby="history-title"
+  >
+    <div class="flex items-center gap-2.5">
+      <Icon name="tabler:history" class="size-5 text-accent" aria-hidden="true" />
+      <h2 id="history-title" class="mr-auto text-lg font-semibold text-heading">计算历史</h2>
+      <button
+        type="button"
+        data-clear
+        disabled
+        class="flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm text-muted enabled:hover:bg-(--tool-inset) enabled:hover:text-accent disabled:opacity-50"
+      >
+        <Icon name="tabler:trash" class="size-4" aria-hidden="true" />清空
+      </button>
+      <button
+        type="button"
+        data-toggle
+        aria-expanded="false"
+        aria-controls="history"
+        class="flex min-h-11 items-center gap-1 text-sm text-accent md:hidden"
+      >
+        <span>展开</span><Icon name="tabler:chevron-down" class="size-4" aria-hidden="true" />
+      </button>
+    </div>
+    <div id="history" class="mt-2 hidden flex-1 flex-col border-t border-(--tool-border) md:flex">
+      <div data-empty class="my-auto py-8 text-center text-sm text-muted">
+        <div class="mx-auto mb-4 grid size-16 place-items-center rounded-full bg-(--tool-inset) text-accent">
+          <Icon name="tabler:receipt" class="size-8" aria-hidden="true" />
+        </div>
+        <p class="mb-2 text-base font-medium text-heading">暂无计算记录</p>
+        <p>按等号或回车，将结果记在这里</p>
+      </div>
+      <ol class="min-h-0 max-h-80 overflow-y-auto overscroll-contain empty:hidden md:h-0 md:max-h-none md:flex-1"></ol>
+      <p class="flex items-center gap-2 border-t border-(--tool-border) pt-4 pb-2 text-xs text-muted md:pb-0">
+        <Icon name="tabler:info-circle" class="size-4" aria-hidden="true" />刷新或离开页面后，记录会自动清空
+      </p>
+    </div>
+    <template>
+      <li class="record flex items-center gap-1 border-b border-(--tool-border) py-2 last:border-0">
+        <div class="min-w-0 flex-1">
+          <button
+            type="button"
+            data-expression
+            title="重新编辑算式"
+            class="number flex min-h-11 w-full items-end pb-1 text-left text-base text-muted wrap-anywhere hover:text-accent"
+          ></button>
+          <button
+            type="button"
+            data-result
+            title="用结果继续计算"
+            class="number flex min-h-11 w-full items-start gap-1.5 pt-1 text-left text-base font-semibold text-heading wrap-anywhere hover:text-accent lg:text-xl"
+          ></button>
+        </div>
+        <button type="button" data-copy aria-label="复制此结果" title="复制此结果" class="icon-button">
+          <Icon name="tabler:copy" class="size-[1.125rem]" aria-hidden="true" />
+        </button>
+        <button type="button" data-delete aria-label="删除此记录" title="删除此记录" class="icon-button">
+          <Icon name="tabler:trash" class="size-[1.125rem]" aria-hidden="true" />
+        </button>
+      </li>
+    </template>
+  </section>
+</tool-calculator>
+<p class="mt-4 flex items-start gap-2 px-1 text-sm leading-relaxed text-muted">
+  <Icon name="tabler:percentage" class="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+  <span
+    >加减百分比以当前结果为基数，例如 <span class="number whitespace-nowrap">200 + 10% = 220</span>，<span
+      class="number whitespace-nowrap">200 × 10% = 20</span
+    >。</span
+  >
+</p>
+
+<style>
+  .workspace {
+    --accent: var(--aw-color-accent);
+    --surface: var(--tool-surface);
+    box-shadow:
+      0 12px 36px -18px rgb(15 56 42 / 14%),
+      0 2px 5px rgb(15 56 42 / 3%);
+  }
+  .number {
+    font-family: var(--aw-font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .screen {
+    container-type: inline-size;
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 9%, transparent);
+  }
+  output {
+    font-size: clamp(1rem, (100cqi - 3rem) * 1.5 / var(--digits, 1), min(14cqi, 3.75rem));
+  }
+  .screen::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: '';
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1.2px) 0 0 /
+      12px 12px;
+    mask-image: linear-gradient(105deg, #000, transparent 55%);
+  }
+  input {
+    caret-animation: manual;
+    caret-color: var(--accent);
+  }
+  fieldset:focus,
+  input:focus {
+    outline: none;
+  }
+  .screen:has(input:focus-visible) label {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .icon-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.75rem;
+    color: var(--aw-color-text-muted);
+  }
+  .icon-button:disabled {
+    opacity: 0.5;
+  }
+  .icon-button:enabled:hover {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    color: var(--accent);
+  }
+  .key {
+    --key-bg: var(--surface);
+    display: grid;
+    place-items: center;
+    min-height: clamp(3rem, 6.25vh, 3.875rem);
+    border: 1px solid color-mix(in srgb, var(--tool-border) 80%, transparent);
+    border-radius: 0.875rem;
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--aw-color-text-heading);
+    background: var(--key-bg);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--tool-border) 60%, transparent);
+    touch-action: manipulation;
+  }
+  .secondary {
+    --key-bg: color-mix(in srgb, var(--tool-inset) 70%, var(--surface));
+    color: var(--aw-color-text-default);
+    font-size: 1.25rem;
+  }
+  [data-key='AC'] {
+    --key-bg: color-mix(in srgb, #f58b56 13%, var(--surface));
+    color: #aa4319;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  :global(.dark) [data-key='AC'] {
+    color: #ffb895;
+  }
+  .operator {
+    --key-bg: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    color: var(--accent);
+    font-size: 1.75rem;
+  }
+  [data-key='='] {
+    --key-bg: var(--aw-color-primary);
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 2px 0 var(--aw-color-secondary);
+    font-size: 2rem;
+  }
+  @media (hover: hover) {
+    .key:hover {
+      background: color-mix(in srgb, var(--key-bg) 92%, var(--accent));
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+  }
+  .key:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+  .history {
+    container-type: inline-size;
+  }
+  @container (width < 20rem) {
+    .record {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    .record > div {
+      display: contents;
+    }
+    .record [data-result] {
+      grid-area: 2 / 1 / 3 / -1;
+    }
+  }
+  .record:first-child [data-result] {
+    color: var(--accent);
+  }
+  .record button:focus-visible {
+    outline-offset: -2px;
+  }
+  [data-result]::before {
+    content: '= ';
+    font-weight: 400;
+  }
+  [data-toggle][aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  @media (width < 48rem) {
+    .history:has([aria-expanded='false']) [data-clear] {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button {
+      transition:
+        transform 120ms ease,
+        background-color 120ms ease,
+        color 120ms ease,
+        box-shadow 120ms ease;
+    }
+  }
+</style>
+<script>
+  import { setupCalculator } from './calculator-ui';
+
+  class ToolCalculator extends HTMLElement {
+    private events?: AbortController;
+
+    connectedCallback() {
+      this.events = new AbortController();
+      setupCalculator(this, this.events.signal);
+    }
+
+    disconnectedCallback() {
+      this.events?.abort();
+    }
+  }
+
+  if (!customElements.get('tool-calculator')) customElements.define('tool-calculator', ToolCalculator);
+</script>

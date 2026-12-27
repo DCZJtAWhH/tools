@@ -11,7 +11,7 @@ metadata:
   title:
     default: 在线工具箱
     template: '%s · 在线工具箱'
-  description: 在浏览器内批量生成密码，格式化、压缩和校验 JSON。
+  description: 在浏览器内批量生成密码，格式化、压缩和校验 JSON，进行四则运算和百分比计算。
   robots:
     index: true
     follow: true

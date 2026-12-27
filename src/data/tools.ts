@@ -14,4 +14,12 @@ export const jsonFormatter = {
   icon: 'tabler:braces',
 };
 
-export const tools = [passwordGenerator, jsonFormatter];
+export const calculator = {
+  name: '计算器',
+  path: '/tools/calculator',
+  description: '在浏览器内进行四则运算和百分比计算，支持括号、键盘输入和实时预览。计算历史仅在当前页面保留。',
+  summary: '输入算式，实时预览结果，回看或复用计算历史。',
+  icon: 'tabler:calculator',
+};
+
+export const tools = [passwordGenerator, jsonFormatter, calculator];
