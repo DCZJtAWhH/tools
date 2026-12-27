@@ -127,9 +127,22 @@ import { Icon } from 'astro-icon/components';
   .result {
     --number-width: 1ch;
     --gutter-width: calc(var(--number-width) + 2.75rem);
+    --json-key: #164f9c;
+    --json-string: #12613d;
+    --json-number: #933c12;
+    --json-boolean: #6735a5;
+    --json-null: #94274e;
     overflow: auto;
     padding: 0;
     resize: none;
+  }
+
+  :global(.dark) .result {
+    --json-key: #93c5fd;
+    --json-string: #86efac;
+    --json-number: #fdba74;
+    --json-boolean: #c4b5fd;
+    --json-null: #fda4af;
   }
 
   [data-lines]:not(:empty) {
@@ -161,6 +174,33 @@ import { Icon } from 'astro-icon/components';
 
   .result[data-compressed] :global(.json-result-text) {
     white-space: pre;
+  }
+
+  .result :global([data-json-token='key']) {
+    color: var(--json-key);
+  }
+
+  .result :global([data-json-token='string']) {
+    color: var(--json-string);
+  }
+
+  .result :global([data-json-token='number']) {
+    color: var(--json-number);
+  }
+
+  .result :global([data-json-token='boolean']) {
+    color: var(--json-boolean);
+  }
+
+  .result :global([data-json-token='null']) {
+    color: var(--json-null);
+  }
+
+  .result :global([data-json-indent]) {
+    display: inline-block;
+    vertical-align: top;
+    background-image: linear-gradient(to right, var(--tool-border) 1px, transparent 1px);
+    background-size: var(--json-indent-width) 100%;
   }
 
   .result :global(.json-fold-toggle) {
@@ -286,17 +326,52 @@ import { Icon } from 'astro-icon/components';
 </style>
 
 <script>
-  import { formatJson } from '~/utils/json-formatter';
+  import { formatJson, jsonTokens } from '~/utils/json-formatter';
 
   const exampleJson = `{"name":"在线工具箱",
 "tools":["JSON 格式化",
 "密码生成器"],
-"available":true}`;
+"available":true,
+"version":1,
+"archivedAt":null}`;
+
+  function getTokenKind(token: string, nextCharacter: string | undefined) {
+    if (token.startsWith('"')) return nextCharacter === ':' ? 'key' : 'string';
+    if (token === 'true' || token === 'false') return 'boolean';
+    if (token === 'null') return 'null';
+    if (/^[-0-9]/.test(token)) return 'number';
+  }
+
+  function highlightLine(code: HTMLElement, line: string) {
+    let cursor = 0;
+    const indentation = line.match(/^ +/)?.[0];
+    if (indentation) {
+      const indent = document.createElement('span');
+      indent.dataset.jsonIndent = '';
+      indent.textContent = indentation;
+      code.append(indent);
+      cursor = indentation.length;
+    }
+
+    for (const { text: token, start } of jsonTokens(line)) {
+      const end = start + token.length;
+      const kind = getTokenKind(token, line[end]);
+      if (!kind) continue;
+
+      const span = document.createElement('span');
+      span.dataset.jsonToken = kind;
+      span.textContent = token;
+      if (cursor < start) code.append(line.slice(cursor, start));
+      code.append(span);
+      cursor = end;
+    }
+    if (cursor < line.length) code.append(line.slice(cursor));
+  }
 
   function renderLines(container: HTMLElement, text: string, compressed: boolean) {
     const fragment = document.createDocumentFragment();
     const lines = text ? text.split('\n') : [];
-    const openFolds: { body: HTMLElement; button: HTMLButtonElement; code: HTMLElement; opening: string }[] = [];
+    const openFolds: { body: HTMLElement; button: HTMLButtonElement; code: HTMLElement }[] = [];
 
     for (const [index, line] of lines.entries()) {
       const row = document.createElement('div');
@@ -309,7 +384,8 @@ import { Icon } from 'astro-icon/components';
 
       const code = document.createElement('code');
       code.className = 'json-result-text';
-      code.textContent = line;
+      if (compressed) code.textContent = line;
+      else highlightLine(code, line);
 
       row.append(number, code);
       const parent = openFolds.at(-1)?.body ?? fragment;
@@ -322,11 +398,12 @@ import { Icon } from 'astro-icon/components';
         const fold = openFolds.pop();
         if (!fold) continue;
 
-        const folded = `${fold.opening}…${closing}`;
+        const folded = document.createTextNode(`…${closing}`);
         fold.button.addEventListener('click', () => {
           fold.body.hidden = !fold.body.hidden;
           fold.button.setAttribute('aria-expanded', String(!fold.body.hidden));
-          fold.code.textContent = fold.body.hidden ? folded : fold.opening;
+          if (fold.body.hidden) fold.code.append(folded);
+          else folded.remove();
         });
       } else if (line.endsWith('{') || line.endsWith('[')) {
         const body = document.createElement('div');
@@ -341,7 +418,7 @@ import { Icon } from 'astro-icon/components';
 
         row.insertBefore(button, code);
         parent.append(body);
-        openFolds.push({ body, button, code, opening: line });
+        openFolds.push({ body, button, code });
       }
     }
 
@@ -407,13 +484,15 @@ import { Icon } from 'astro-icon/components';
         else input.removeAttribute('aria-invalid');
       };
 
-      const updateResult = (value: string, message = '', compact = false) => {
+      const updateResult = (value: string, message = '', spacing = '') => {
+        const compact = Boolean(value) && !spacing;
         resultText = value;
         copy.disabled = !value;
         empty.hidden = Boolean(value);
         fallback.hidden = true;
         fallback.value = '';
         output.toggleAttribute('data-compressed', compact);
+        output.style.setProperty('--json-indent-width', `${spacing.length}ch`);
         renderLines(lines, value, compact);
         output.scrollTo(0, 0);
         status.textContent = message;
@@ -436,7 +515,7 @@ import { Icon } from 'astro-icon/components';
             return;
           }
           showError('');
-          updateResult(result.output, compact ? '已压缩。' : '已格式化。', compact);
+          updateResult(result.output, compact ? '已压缩。' : '已格式化。', spacing);
           showPane('output');
           if (!paneControls.hidden && paneControls.getClientRects().length) {
             output.focus({ preventScroll: true });
