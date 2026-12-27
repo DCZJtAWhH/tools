@@ -1,0 +1,58 @@
+---
+import { I18N, SITE } from 'astrowind:config';
+import { Icon } from 'astro-icon/components';
+
+import Breadcrumbs from '~/components/common/Breadcrumbs.astro';
+import StructuredData from '~/components/common/StructuredData.astro';
+import Calculator from '~/components/tools/Calculator.astro';
+import { calculator } from '~/data/tools';
+import Layout from '~/layouts/PageLayout.astro';
+import { getCanonical, getHomePermalink, getPermalink } from '~/utils/permalinks';
+
+const siteUrl = String(getCanonical(getHomePermalink()));
+const metadata = { title: calculator.name, description: calculator.description };
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: calculator.name,
+  url: String(getCanonical(getPermalink(calculator.path))),
+  description: calculator.description,
+  inLanguage: I18N.language,
+  isPartOf: { '@id': `${siteUrl}#website` },
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Web',
+  isAccessibleForFree: true,
+};
+---
+
+<Layout metadata={metadata}>
+  <StructuredData slot="head" schema={schema} />
+  <div class="calculator-page mx-auto max-w-[960px] px-4 pt-4 pb-8 sm:px-6 md:pt-6">
+    <Breadcrumbs items={[{ text: SITE.name, href: getHomePermalink() }, { text: calculator.name }]} />
+    <header class="my-4 flex items-center justify-between gap-3 md:my-5">
+      <h1 class="text-2xl font-semibold tracking-tight text-heading md:text-3xl">{calculator.name}</h1>
+      <div class="hidden items-center gap-2 text-sm text-muted md:flex">
+        <Icon name="tabler:keyboard" class="size-5" aria-hidden="true" />
+        <span>支持键盘输入</span>
+        <kbd>Enter</kbd> 计算
+        <kbd>Esc</kbd> 清除
+      </div>
+    </header>
+    <Calculator />
+  </div>
+</Layout>
+
+<style>
+  .calculator-page {
+    font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  }
+  kbd {
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--tool-border);
+    border-bottom-width: 2px;
+    border-radius: 0.375rem;
+    background: var(--tool-surface);
+    font: 500 0.8rem var(--aw-font-sans);
+  }
+</style>
